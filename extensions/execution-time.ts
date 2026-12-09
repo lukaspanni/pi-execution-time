@@ -1,5 +1,10 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+
+const isOmp = Boolean(process.env.OMP_VERSION || process.argv.some((a) => a.includes("omp")));
+const piPkg = ["@earendil-works", "pi-tui"].join("/");
+const TuiPromise = isOmp
+	? Promise.resolve(null)
+	: import(/* @vite-ignore */ piPkg).catch(() => null);
 
 const TASK_STATUS_KEY = "execution-time";
 const TOTAL_STATUS_KEY = "zz-execution-time-total";
@@ -26,6 +31,13 @@ export default function (pi: ExtensionAPI) {
 	let nextStep = 1;
 	let standardInputsQueued = 0;
 	let completedSteps: CompletedStep[] = [];
+  let Text: (new (text: string, x: number, y: number) => unknown) | undefined;
+
+  TuiPromise.then((mod) => {
+		if (mod && typeof mod.Text === "function") {
+			Text = mod.Text;
+		}
+	});
 
 	function stopTaskTimer() {
 		if (!taskTimer) return;
@@ -83,7 +95,15 @@ export default function (pi: ExtensionAPI) {
 			const elapsed = typeof details?.elapsedMs === "number" ? formatElapsed(details.elapsedMs) : "?";
 			const completedAt = details?.completedAt ? formatCompletedAt(new Date(details.completedAt)) : "?";
 			const text = `${theme.fg("success", "✓")} ${theme.fg("dim", `step ${step}`)} ${theme.fg("muted", elapsed)} ${theme.fg("dim", "·")} ${theme.fg("muted", completedAt)}`;
-			return new Text(text, 0, 0);
+
+      if (Text) {
+				return new Text(text, 0, 0) as never;
+			}
+
+      return {
+        render: ()=>[text],
+        invalidate: () => {}
+      } as never;
 		},
 	);
 
