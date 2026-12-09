@@ -1,5 +1,4 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
 
 const TASK_STATUS_KEY = "execution-time";
 const TOTAL_STATUS_KEY = "zz-execution-time-total";
@@ -83,7 +82,9 @@ export default function (pi: ExtensionAPI) {
 			const elapsed = typeof details?.elapsedMs === "number" ? formatElapsed(details.elapsedMs) : "?";
 			const completedAt = details?.completedAt ? formatCompletedAt(new Date(details.completedAt)) : "?";
 			const text = `${theme.fg("success", "✓")} ${theme.fg("dim", `step ${step}`)} ${theme.fg("muted", elapsed)} ${theme.fg("dim", "·")} ${theme.fg("muted", completedAt)}`;
-			return new Text(text, 0, 0);
+      return {
+        render: ()=>[text]
+      }
 		},
 	);
 
